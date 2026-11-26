@@ -17,15 +17,9 @@ from backend.modules.ghost.shredder import (
 )
 from backend.modules.ghost.canary import generate_bait_file, log_canary_alert
 from backend.modules.ghost.persona import get_persona_generator
+from backend.modules.auth.trapdoor import verify_auth
 
 router = APIRouter()
-
-
-def verify_auth(x_secret_room_passcode: Optional[str] = Header(None)):
-    """Verify Trapdoor authentication"""
-    if not x_secret_room_passcode:
-        raise HTTPException(status_code=401, detail="Trapdoor authentication required")
-    return True
 
 
 @router.post("/shred")

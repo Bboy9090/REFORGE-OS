@@ -1,27 +1,58 @@
 """
 Phoenix Key - Authentication System
 Secret gesture/sequence authentication for Bobby's Workshop
+
+SECURITY NOTE (fixed 2026-11-25): this defaulted to the literal string
+"PHOENIX_RISES_2025" when no sequence was supplied -- hardcoded in a public
+repo, so it was never actually secret. It's also disconnected from the real
+access gate: nothing in sonic/ghost/pandora checks a Phoenix token before
+granting access (they only check the Trapdoor passcode, see
+backend/modules/auth/trapdoor.py), so this subsystem wasn't gating anything
+in practice. Fixed the hardcoded value anyway: an unset sequence is now
+generated once and persisted to an owner-only local file, the same pattern
+used for the Trapdoor passcode.
 """
 
+import os
 import secrets
 import hashlib
 import time
 from typing import Optional, Dict
 from datetime import datetime, timedelta
 
+DEFAULT_SEQUENCE_PATH = os.path.expanduser("~/.reforge-os/phoenix_sequence")
+
+
+def _default_sequence(path: str = DEFAULT_SEQUENCE_PATH) -> str:
+    """Load or generate the default Phoenix sequence, persisted locally.
+    Never a hardcoded literal -- see the module docstring."""
+    if os.path.exists(path):
+        mode = os.stat(path).st_mode
+        if mode & 0o077:
+            raise RuntimeError(f"{path} is readable by other users; run: chmod 600 {path}")
+        with open(path, "r", encoding="utf-8") as handle:
+            return handle.read().strip()
+
+    os.makedirs(os.path.dirname(path), mode=0o700, exist_ok=True)
+    value = secrets.token_urlsafe(24)
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as handle:
+        handle.write(value)
+    return value
+
 
 class PhoenixKeyAuth:
     """Phoenix Key authentication manager"""
-    
+
     def __init__(self, secret_sequence: Optional[str] = None):
         """
         Initialize Phoenix Key system
-        
+
         Args:
-            secret_sequence: Secret sequence (default: generate new)
+            secret_sequence: Secret sequence (default: load/generate a
+                per-install one, never a hardcoded literal)
         """
-        # Default secret sequence (can be overridden)
-        self.secret_sequence = secret_sequence or "PHOENIX_RISES_2025"
+        self.secret_sequence = secret_sequence or _default_sequence()
         self.sessions: Dict[str, Dict] = {}
         self.session_timeout = timedelta(hours=2)  # 2 hour timeout
     

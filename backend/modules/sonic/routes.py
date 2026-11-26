@@ -34,15 +34,10 @@ try:
 except ImportError:
     DEEPFILTERNET_AVAILABLE = False
 
+from backend.modules.auth.trapdoor import verify_auth
+
 router = APIRouter()
 JOBS_DIR = Path("jobs")
-
-
-def verify_auth(x_secret_room_passcode: Optional[str] = Header(None)):
-    """Verify Trapdoor authentication"""
-    if not x_secret_room_passcode:
-        raise HTTPException(status_code=401, detail="Trapdoor authentication required")
-    return True
 
 
 @router.get("/presets")

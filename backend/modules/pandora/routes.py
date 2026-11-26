@@ -11,15 +11,9 @@ import asyncio
 from backend.modules.pandora.detector import scan_for_hardware, get_device_info
 from backend.modules.pandora.dfu_entry import enter_dfu_mode, detect_dfu_entry
 from backend.modules.pandora.jailbreak import execute_checkm8, execute_palera1n, execute_unc0ver, get_supported_exploit
+from backend.modules.auth.trapdoor import verify_auth
 
 router = APIRouter()
-
-
-def verify_auth(x_secret_room_passcode: Optional[str] = Header(None)):
-    """Verify Trapdoor authentication"""
-    if not x_secret_room_passcode:
-        raise HTTPException(status_code=401, detail="Trapdoor authentication required")
-    return True
 
 
 @router.get("/hardware/status")
