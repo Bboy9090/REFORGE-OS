@@ -11,6 +11,28 @@ members = [
     "services/metrics",
     "services/capability-awareness",
     "services/py-worker",
+    "services/forgeworks-core",
+    "services/risk-language-engine",
+]
+
+exclude = [
+    # Stub package: Cargo.toml only, no src/ — would fail to compile if
+    # pulled into this workspace.
+    "services/libbootforge",
+    # Tauri apps and the standalone USB-detection lib: separate, much
+    # heavier dependency trees (GTK/glib, Tauri) that don't belong in the
+    # same resolver as the plain Rust services above. Each builds/audits
+    # independently from within its own directory. (apps/workshop-ui/src-tauri,
+    # crates/bootforge-usb, and test-build/reforge os/src-tauri already
+    # declare their own [workspace] table so they don't need listing here.)
+    "libs/bootforgeusb",
+    "reforge-test/src-tauri",
+    "src-tauri",
+    # Also named "forgeworks-core" (a package-name collision with
+    # services/forgeworks-core, which IS a root workspace member), so this
+    # one needs its own standalone [workspace] table instead -- see its own
+    # Cargo.toml.
+    "apps/forgeworks-core/src-tauri",
 ]
 
 [workspace.package]

@@ -169,12 +169,17 @@ mod tests {
             },
             ui_tone: "strict".to_string(),
             requires_interpretive_review: true,
+            ecosystem_context: "Legacy hardware with historical research exposure".to_string(),
         };
         
         let output = LanguageOutput::shape_language(&context, &classification);
         
         assert_eq!(output.tone, "strict");
         assert_eq!(output.warning_level, "standard");
-        assert!(output.user_facing_copy.contains("external authorization"));
+        // generate_user_copy() always sentence-capitalizes this phrase
+        // ("External authorization is recommended/required...") since it
+        // starts a new sentence in the user-facing copy; a lowercase
+        // "external authorization" search never matches production output.
+        assert!(output.user_facing_copy.contains("External authorization"));
     }
 }

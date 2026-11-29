@@ -1,4 +1,4 @@
-fastapi==0.104.1
-uvicorn[standard]==0.24.0
-pydantic==2.5.0
-python-multipart==0.0.22
+fastapi==0.140.0
+uvicorn[standard]==0.37.0
+pydantic==2.11.7
+python-multipart==0.0.34

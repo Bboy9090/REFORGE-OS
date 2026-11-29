@@ -3,7 +3,7 @@
 
 use serde::{Deserialize, Serialize};
 use legal_classification::{LegalClassification, RouteTarget};
-use device_analysis::RiskLevel;
+use legal_classification::RiskLevel;
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct RoutingPath {
@@ -168,7 +168,6 @@ pub fn generate_routing_result(
 mod tests {
     use super::*;
     use legal_classification::{Jurisdiction, LegalStatus, AuthorizationType};
-    use device_analysis::RiskLevel;
 
     #[test]
     fn test_route_to_oem() {
@@ -179,7 +178,6 @@ mod tests {
 
     #[test]
     fn test_generate_routing_result() {
-        use device_analysis::RiskLevel;
         let classification = LegalClassification {
             status: LegalStatus::RequiresAuthorization,
             jurisdiction: Jurisdiction::US,

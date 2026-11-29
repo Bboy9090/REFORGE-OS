@@ -143,12 +143,25 @@ mod tests {
 
     #[test]
     fn test_verify_ownership_with_court_order() {
+        // Note: calculate_confidence() is a 3-factor multiplicative score
+        // (attestation type * documentation quality * device risk), and by
+        // design (COMPLIANCE-FIRST: more evidence required, not less)
+        // documentation_references needs 3+ entries to reach full (1.0)
+        // doc_quality; with only 1-2 references it's capped at 0.8, which
+        // drags even a CourtOrder's 0.95 base below the 0.85 verification
+        // threshold (0.95 * 0.8 = 0.76). That's intentional strictness, not
+        // a bug, so the fix here is a fully-documented attestation, not a
+        // loosened confidence formula.
         let device = device_analysis::analyze("iPhone - Clean");
         let attestation = OwnershipAttestation {
             user_id: "user123".to_string(),
             device_id: device.device_id.clone(),
             attestation_type: AttestationType::CourtOrder,
-            documentation_references: vec!["doc1".to_string(), "doc2".to_string()],
+            documentation_references: vec![
+                "doc1".to_string(),
+                "doc2".to_string(),
+                "doc3".to_string(),
+            ],
             timestamp: Utc::now(),
         };
         

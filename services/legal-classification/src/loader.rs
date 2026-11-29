@@ -21,8 +21,20 @@ pub struct JurisdictionMap {
  * Load jurisdiction map from JSON file
  */
 pub fn load_jurisdiction(code: &str) -> Result<JurisdictionMap, String> {
-    let file_path = format!("services/legal-classification/jurisdiction-map/{}.json", code.to_lowercase());
-    
+    // Resolve relative to this crate's own manifest directory (baked in at
+    // compile time), not the caller's current working directory. The
+    // previous hard-coded "services/legal-classification/..." path assumed
+    // the process CWD was always the workspace root, but cargo test (and
+    // any binary invoked from elsewhere) runs with CWD set to the crate's
+    // own directory, so that path never resolved and every call silently
+    // fell through to the hardcoded "requires_authorization" default in
+    // get_default_status/get_authorization_requirements.
+    let file_path = format!(
+        "{}/jurisdiction-map/{}.json",
+        env!("CARGO_MANIFEST_DIR"),
+        code.to_lowercase()
+    );
+
     if !Path::new(&file_path).exists() {
         return Err(format!("Jurisdiction map not found: {}", code));
     }

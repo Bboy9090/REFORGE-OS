@@ -1,4 +1,5 @@
 [workspace]
+resolver = "2"
 members = ["libbootforge", "bootforge-cli", "bootforge-usb-builder", "trapdoor-cli"]
 
 [workspace.package]

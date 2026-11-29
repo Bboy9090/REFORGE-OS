@@ -83,17 +83,23 @@ pub fn verify_audit_integrity(entries: &[AuditEntry]) -> bool {
     if entries.is_empty() {
         return true;
     }
-    
-    for i in 1..entries.len() {
-        let prev_entry = &entries[i - 1];
-        let curr_entry = &entries[i];
-        
-        // Verify hash chain
-        if curr_entry.previous_hash.as_ref() != Some(&prev_entry.current_hash) {
-            return false;
+
+    for (i, curr_entry) in entries.iter().enumerate() {
+        // Verify the chain link to the previous entry, if any.
+        if i > 0 {
+            let prev_entry = &entries[i - 1];
+            if curr_entry.previous_hash.as_ref() != Some(&prev_entry.current_hash) {
+                return false;
+            }
         }
-        
-        // Recompute hash to verify
+
+        // Recompute this entry's own hash from its own content and verify it
+        // against the stored current_hash. This must run for EVERY entry,
+        // including the first one in the slice: skipping index 0 (as a
+        // chain-link-only loop starting at i=1 would) lets the first entry
+        // in any audit log batch be tampered with undetected, since nothing
+        // else in the chain depends on its content, only on its (unchanged)
+        // current_hash field.
         let entry_data = format!(
             "{}|{}|{}|{}|{}|{}",
             curr_entry.id,
@@ -103,17 +109,22 @@ pub fn verify_audit_integrity(entries: &[AuditEntry]) -> bool {
             curr_entry.resource,
             serde_json::to_string(&curr_entry.result).unwrap()
         );
-        
-        let hash_input = format!("{}|{}", prev_entry.current_hash, entry_data);
+
+        let hash_input = if let Some(prev_hash) = curr_entry.previous_hash.as_ref() {
+            format!("{}|{}", prev_hash, entry_data)
+        } else {
+            entry_data
+        };
+
         let mut hasher = Sha256::new();
         hasher.update(hash_input.as_bytes());
         let expected_hash = format!("{:x}", hasher.finalize());
-        
+
         if curr_entry.current_hash != expected_hash {
             return false;
         }
     }
-    
+
     true
 }
 
@@ -213,8 +224,31 @@ mod tests {
         
         // Tamper with entry1
         entry1.action = "tampered_action".to_string();
-        
+
         let entries = vec![entry1, entry2];
+        assert!(!verify_audit_integrity(&entries));
+    }
+
+    #[test]
+    fn test_verify_integrity_fails_on_first_entry_tamper() {
+        // Regression test: verify_audit_integrity previously looped from
+        // index 1, so it never recomputed the first entry's own hash
+        // against its own content. Tampering the FIRST entry in a slice
+        // (changing a field but leaving current_hash as originally
+        // computed) must still be detected.
+        let mut entry1 = log_event(
+            "user123",
+            "action1",
+            "resource1",
+            AuditResult::Allowed,
+            None,
+            serde_json::json!({}),
+        );
+
+        // Tamper entry1 with no downstream entries at all.
+        entry1.resource = "tampered_resource".to_string();
+
+        let entries = vec![entry1];
         assert!(!verify_audit_integrity(&entries));
     }
 }

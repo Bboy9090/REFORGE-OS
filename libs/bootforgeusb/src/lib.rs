@@ -60,33 +60,33 @@ pub fn scan() -> Result<Vec<DeviceRecord>, Box<dyn std::error::Error>> {
 
 #[cfg(feature = "python")]
 use pyo3::prelude::*;
+#[cfg(feature = "python")]
+use pyo3::types::PyModule;
 
 #[cfg(feature = "python")]
 #[pyfunction]
-fn scan_py() -> PyResult<Vec<PyObject>> {
-    Python::with_gil(|py| {
-        let devices = scan().map_err(|e| {
-            pyo3::exceptions::PyRuntimeError::new_err(format!("Scan failed: {}", e))
-        })?;
-        
-        let json_devices: Vec<PyObject> = devices
-            .iter()
-            .map(|d| {
-                let json_str = serde_json::to_string(d).unwrap();
-                let dict = py.eval(&format!("__import__('json').loads('{}')", 
-                    json_str.replace('\'', "\\'")
-                ), None, None)?;
-                Ok(dict.to_object(py))
-            })
-            .collect::<PyResult<Vec<_>>>()?;
-        
-        Ok(json_devices)
-    })
+fn scan_py(py: Python<'_>) -> PyResult<Vec<Py<PyAny>>> {
+    let devices = scan().map_err(|e| {
+        pyo3::exceptions::PyRuntimeError::new_err(format!("Scan failed: {}", e))
+    })?;
+
+    let loads = PyModule::import(py, "json")?.getattr("loads")?;
+
+    let json_devices: Vec<Py<PyAny>> = devices
+        .iter()
+        .map(|d| {
+            let json_str = serde_json::to_string(d).unwrap();
+            let dict = loads.call1((json_str,))?;
+            Ok(dict.unbind())
+        })
+        .collect::<PyResult<Vec<_>>>()?;
+
+    Ok(json_devices)
 }
 
 #[cfg(feature = "python")]
 #[pymodule]
-fn bootforgeusb(_py: Python, m: &PyModule) -> PyResult<()> {
+fn bootforgeusb(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(scan_py, m)?)?;
     Ok(())
 }

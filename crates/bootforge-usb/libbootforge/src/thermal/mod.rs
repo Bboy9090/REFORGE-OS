@@ -328,10 +328,19 @@ mod tests {
 
     #[test]
     fn test_thermal_state_classification() {
+        // Boundaries per ThermalConfig::default() (warn=45, critical=55,
+        // shutdown=65) and from_celsius_with_config()'s actual tiers:
+        // Normal (<45) / Warm ([45,50)) / Hot ([50,55), i.e. warn+5.0 up to
+        // critical) / Critical ([55,65)) / Shutdown (>=65). The field names
+        // critical_threshold_celsius and shutdown_threshold_celsius gate
+        // entry into Critical and Shutdown respectively — 55.0 and 65.0
+        // must map to those states, not to Hot/Critical as this test
+        // previously (incorrectly) asserted.
         assert_eq!(ThermalState::from_celsius(25.0), ThermalState::Normal);
         assert_eq!(ThermalState::from_celsius(45.0), ThermalState::Warm);
-        assert_eq!(ThermalState::from_celsius(55.0), ThermalState::Hot);
-        assert_eq!(ThermalState::from_celsius(65.0), ThermalState::Critical);
+        assert_eq!(ThermalState::from_celsius(52.0), ThermalState::Hot);
+        assert_eq!(ThermalState::from_celsius(55.0), ThermalState::Critical);
+        assert_eq!(ThermalState::from_celsius(65.0), ThermalState::Shutdown);
         assert_eq!(ThermalState::from_celsius(75.0), ThermalState::Shutdown);
     }
 
@@ -358,11 +367,13 @@ mod tests {
             ThermalReading::new(ThermalZone::Battery, 35.0),
             ThermalReading::new(ThermalZone::CPU, 55.0),
         ];
-        
+
         let snapshot = ThermalSnapshot::from_readings("test-device".to_string(), readings);
-        
+
         assert_eq!(snapshot.max_temperature, 55.0);
-        assert_eq!(snapshot.overall_state, ThermalState::Hot);
+        // 55.0 >= critical_threshold_celsius (55.0) -> Critical, not Hot.
+        // See the corrected boundaries in test_thermal_state_classification.
+        assert_eq!(snapshot.overall_state, ThermalState::Critical);
         assert!(!snapshot.safe_for_imaging);
     }
 }

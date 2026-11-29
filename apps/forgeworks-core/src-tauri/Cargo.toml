@@ -1,3 +1,17 @@
+[workspace]
+# Standalone single-member workspace: this package is also named
+# "forgeworks-core", colliding with services/forgeworks-core which is a
+# member of the root Cargo.toml workspace. Giving it its own [workspace]
+# table here (rather than joining the root one) avoids that name clash
+# while still letting the `{ workspace = true }` dependency entries below
+# resolve, matching the [workspace.dependencies] versions used everywhere
+# else in this repo.
+
+[workspace.dependencies]
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+chrono = { version = "0.4", features = ["serde"] }
+
 [package]
 name = "forgeworks-core"
 version = "0.1.0"
