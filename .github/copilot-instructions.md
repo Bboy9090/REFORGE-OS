@@ -84,3 +84,8 @@ npm run dev           # Start development server
 - [ ] PR is small and focused
 - [ ] No secrets committed
 - [ ] CI guardrails pass
+
+
+## SERAPH-ZERO preflight
+
+Read root AGENTS.md, INTEGRITY_POLICY.md and ZERO_ILLUSION_STANDARD.md before work. Preserve existing confirmation boundaries and stricter compliance rules.
