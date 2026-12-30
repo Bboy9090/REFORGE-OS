@@ -1,6 +1,6 @@
 # File Review & Approval - Tool Ecosystem Integration
 
-**Review Date:** $(Get-Date -Format "yyyy-MM-dd")
+**Review Date:** Not recorded
 **Reviewer:** System Review
 **Status:** ✅ APPROVED
 
@@ -244,5 +244,5 @@
 ## Sign-Off
 
 **Reviewed By:** System Review
-**Date:** $(Get-Date -Format "yyyy-MM-dd HH:mm:ss")
+**Date:** Not recorded
 **Approval:** ✅ APPROVED
